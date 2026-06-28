@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kurtlar Vadisi: Polat'ın Yolu</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;900&family=Playfair+Display:ital,wght@0,500;1,400&display=swap');
+        body { 
+            background: #050508; 
+            color: #e2e8f0; 
+            font-family: 'Playfair Display', serif; 
+            background-image: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.95)), url('https://images.unsplash.com/photo-1518156677180-95a2893f3e9f?auto=format&fit=crop&w=1000&q=80');
+            background-size: cover;
+            background-position: center;
+        }
+        .vadi-title { font-family: 'Cinzel', serif; letter-spacing: 3px; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4 select-none">
+
+    <div id="game-card" class="max-w-xl w-full bg-slate-950/90 border-2 border-zinc-800 p-6 md:p-8 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.8)] backdrop-blur-md relative overflow-hidden">
+        
+        <!-- Üst Bar / Durum Göstergeleri -->
+        <div class="flex justify-between items-center border-b border-zinc-800 pb-4 mb-6">
+            <div class="flex items-center gap-2">
+                <i class="fas fa-crown text-amber-500"></i>
+                <span class="text-xs uppercase tracking-widest text-zinc-400 font-sans">Racon Puanı:</span>
+                <span id="racon-score" class="text-amber-500 font-bold font-sans text-lg">100</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <i class="fas fa-crosshairs text-red-600"></i>
+                <span id="game-status" class="text-xs uppercase tracking-widest text-red-500 font-sans font-bold">OPERASYON: AKTİF</span>
+            </div>
+        </div>
+
+        <!-- Oyun Başlığı -->
+        <h1 class="vadi-title text-2xl md:text-3xl font-black text-center text-zinc-100 mb-6 border-b border-zinc-800/50 pb-2">
+            KURTLAR VADİSİ <br><span class="text-sm text-red-600 tracking-widest">POLAT'IN YOLU</span>
+        </h1>
+
+        <!-- Sahne Metni -->
+        <div id="scene-text" class="mb-8 text-zinc-300 text-lg leading-relaxed text-justify min-h-[120px]">
+            Yükleniyor...
+        </div>
+
+        <!-- Seçenekler -->
+        <div id="choices-container" class="space-y-4">
+            <!-- Butonlar JavaScript ile buraya eklenecek -->
+        </div>
+
+        <!-- Alt Bilgi -->
+        <div class="text-center text-zinc-600 text-xs mt-8 pt-4 border-t border-zinc-900 font-sans tracking-wide">
+            "Sonunu düşünen kahraman olamaz."
+        </div>
+    </div>
+
+    <script>
+        let racon = 100;
+
+        const story = {
+            start: {
+                text: "Aslan Akbey'den son emri aldın: İstanbul sefirliğine yükselip Kurtlar Konseyi'nin içine sızacaksın. Duran Emmi'nin kahvesinde otururken içeri Çakır girer. Yaralıdır ve peşinde Cerrahpaşalılar vardır. Ne yapacaksın?",
+                choices: [
+                    { text: "Çakır'ı arka odaya sakla ve gelenleri tek başına karşıla.", score: 10, next: "cerrahpasa_karsilama" },
+                    { text: "Memati'yi ara, mekanı ablukaya almasını söyle ve çatışmaya hazırlan.", score: 20, next: "catisma_baslangic" }
+                ]
+            },
+            cerrahpasa_karsilama: {
+                text: "Cerrahpaşalı Halit'in adamları içeri dalar: 'Burada bir firari varmış!' diye bağırırlar. Polat ayağa kalkar, gözlerinin içine bakar. Nasıl bir racon keseceksin?",
+                choices: [
+                    { text: "'Benim olduğum yerde racon kesilmez, söz dinlenir!' de ve silahını çek.", score: 25, next: "konsey_davet" },
+                    { text: "Sakin kal, 'Biz burada misafir ağırlıyoruz, gidin ağababalarınız gelsin' de.", score: -10, next: "pusu_sahnesi" }
+                ]
+            },
+            catisma_baslangic: {
+                text: "Memati dışarıyı tutar, kahvehanenin camları aşağı iner! Kurşunlar havada uçuşurken Abdülhey arkadan sızıp Cerrahpaşalıların liderini kıstırır. Polat olarak son darbeyi sen vurmalısın.",
+                choices: [
+                    { text: "Düşman liderinin kafasına sık, Cerrahpaşa defterini kapat.", score: 30, next: "sefil_ilan" },
+                    { text: "Onu esir al, konsey hakkında bilgi vermeye zorla.", score: 15, next: "sorgu_sahnesi" }
+                ]
+            },
+            pusu_sahnesi: {
+                text: "Geri adım attığını düşündüler ve dışarıda pusu kurdular. Arabana bindiğin an etrafın sarıldı. Racon puanın düştüğü için adamların yardıma gelemedi!",
+                choices: [
+                    { text: "Çakır ile omuz omuza son mermiye kadar savaş.", score: 10, next: "fail_vadi" },
+                    { text: "Arabayı direkt üzerlerine sür, barikatı yarmayı dene.", score: 20, next: "sefil_ilan" }
+                ]
+            },
+            sorgu_sahnesi: {
+                text: "Esir konuşur: 'Testere Necmi bu gece mekanda teslimat yapacak, arkasında Karahanlı var.' Bu bilgi konseyin kalbine giden anahtardır. Operasyonu nasıl büyüteceksin?",
+                choices: [
+                    { text: "Mekanı tek başına bas, Testere Necmi'nin karşısına dikil.", score: 20, next: "testere_yuzyuze" },
+                    { text: "Planı Aslan Bey'e bildir, devlet desteğiyle hareket et.", score: -20, next: "aslan_firca" }
+                ]
+            },
+            aslan_firca: {
+                text: "Aslan Akbey telefonun ucunda gürler: 'Seni oraya devlet memuru ol diye göndermedim Polat! Kendi adaletini kendin sağlayacaksın!' Racon kaybettin.",
+                choices: [
+                    { text: "Telefonu kapat ve tek başına Testere'nin mekanına git.", score: 30, next: "testere_yuzyuze" }
+                ]
+            },
+            testere_yuzyuze: {
+                text: "Testere Necmi'nin masasına oturursun. Necmi sigarasından bir fırt çeker: 'Seni sefir yapmak isteyenler çok Polat, ama bu masada oturmanın bedeli ağırdır. Karahanlı'ya sadakat yemini edecek misin?'",
+                choices: [
+                    { text: "'Ben sadece masaya oturmaya değil, bu masayı yıkmaya geldim!'", score: 40, next: "baron_karsisi" },
+                    { text: "'Güç kimdeyse raconu o keser' de ve teklifini kabul etmiş gibi yap.", score: -15, next: "konsey_ihanet" }
+                ]
+            },
+            konsey_ihanet: {
+                text: "Fazla boyun eğdin! Memati ve Abdülhey senin Polat Alemdar olduğuna inanmayı bıraktı. Gücünü kaybederek vadiye gömüldün.",
+                choices: [
+                    { text: "Raconu Yeniden Kesmek İçin Başla", score: 0, next: "restart" }
+                ]
+            },
+            sefil_ilan: {
+                text: "Cerrahpaşalıları diz çöktürdün. Bütün sokaklar senin adını sayıklıyor: Polat Alemdar! Çakır yanına gelir, 'Gözlerinle başladı her şey abi, artık arkandayız' der. Konsey seni resmen çağırdı.",
+                choices: [
+                    { text: "Büyük konsey odasına gir, Karahanlı ile göz göze gel.", score: 30, next: "baron_karsisi" }
+                ]
+            },
+            baron_karsisi: {
+                text: "Karahanlı'nın muazzam malikanesindesin. Kılıç elindeki çakıyla oynuyor. Karahanlı konuşur: 'Polat Alemdar, raconunu duydum. Artık bu vadinin sefiri sensin. Ama unutma, burası Kurtlar Vadisi, burada sadece güçlüler yaşar.'",
+                choices: [
+                    { text: "Raconu tamamla: 'Sonunu düşünen kahraman olamaz Baron!'", score: 50, next: "vadi_zirve" }
+                ]
+            },
+            vadi_zirve: {
+                text: "Efsanevi başarı! Karahanlı'nın güvenini kazandın, vadinin tek hakimi oldun. Memati sağında, Abdülhey solunda... İstanbul da, konsey de artık senin elinde! Muş'taki tüm dostlarına selam olsun, aleme namın yayıldı!",
+                choices: [
+                    { text: "Vadinin Başına Tekrar Geç", score: 0, next: "restart" }
+                ]
+            },
+            fail_vadi: {
+                text: "Kurtlar Vadisi'nde pusuyu yedin. Sonunu düşündün veya yanlış ittifak kurdun. Polat Alemdar burada elenemez, kalk ve raconunu geri al!",
+                choices: [
+                    { text: "Yeniden Dene", score: 0, next: "restart" }
+                ]
+            }
+        };
+
+        function renderScene(sceneKey) {
+            if (sceneKey === 'restart') {
+                racon = 100;
+                sceneKey = 'start';
+            }
+
+            const scene = story[sceneKey];
+            document.getElementById('scene-text').innerText = scene.text;
+            document.getElementById('racon-score').innerText = racon;
+
+            const container = document.getElementById('choices-container');
+            container.innerHTML = '';
+
+            scene.choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.className = "w-full text-left p-4 bg-zinc-900/80 hover:bg-red-950/40 border border-zinc-800 hover:border-red-800 rounded-lg transition-all duration-300 font-sans tracking-wide text-sm flex justify-between items-center group active:scale-[0.99]";
+                
+                button.innerHTML = `
+                    <span>${choice.text}</span>
+                    <i class="fas fa-chevron-right text-zinc-600 group-hover:text-red-500 transition-colors"></i>
+                `;
+
+                // Tıklama olayı
+                const action = () => {
+                    racon += choice.score;
+                    if (racon < 0) racon = 0;
+                    renderScene(choice.next);
+                };
+
+                button.onclick = action;
+                button.ontouchstart = (e) => {
+                    e.preventDefault();
+                    action();
+                };
+
+                container.appendChild(button);
+            });
+        }
+
+        // Oyunu ilk kez başlat
+        renderScene('start');
+    </script>
+</body>
+  </html>
+  

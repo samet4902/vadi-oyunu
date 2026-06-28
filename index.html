@@ -1,230 +1,484 @@
+```html
 <!DOCTYPE html>
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kurtlar Vadisi: Polat'ın Yolu</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Coral: Deep Dive</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;900&family=Playfair+Display:ital,wght@0,500;1,400&display=swap');
-        body { 
-            background: #050508; 
-            color: #e2e8f0; 
-            font-family: 'Playfair Display', serif; 
-            background-image: linear-gradient(rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.95)), url('https://images.unsplash.com/photo-1518156677180-95a2893f3e9f?auto=format&fit=crop&w=1000&q=80');
-            background-size: cover;
-            background-position: center;
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap');
+        body {
+            font-family: 'Orbitron', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #020210;
+            overflow: hidden;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
         }
-        .vadi-title { font-family: 'Cinzel', serif; letter-spacing: 3px; }
-        
-        /* Sinematik Kararma ve Belirme Animasyonu */
-        .fade-in { animation: fadeInEffect 1.2s ease-in-out forwards; }
-        @keyframes fadeInEffect {
-            from { opacity: 0; transform: translateY(5px); }
-            to { opacity: 1; transform: translateY(0); }
+        canvas {
+            display: block;
+            box-shadow: 0 0 30px rgba(13, 148, 136, 0.2);
+        }
+        .no-select {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -khtml-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
         }
     </style>
 </head>
-<body class="flex flex-col items-center justify-center min-h-screen p-4 select-none">
+<body class="flex items-center justify-center h-screen w-screen relative no-select">
 
-    <div id="game-card" class="max-w-xl w-full bg-slate-950/90 border-2 border-zinc-800 p-6 md:p-8 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.9)] backdrop-blur-md relative">
-        
-        <!-- Üst Bar / Durum Göstergeleri -->
-        <div class="flex justify-between items-center border-b border-zinc-800 pb-4 mb-6">
-            <div class="flex items-center gap-2">
-                <i class="fas fa-crown text-amber-500"></i>
-                <span class="text-xs uppercase tracking-widest text-zinc-400 font-sans">Racon Puanı:</span>
-                <span id="racon-score" class="text-amber-500 font-bold font-sans text-lg">100</span>
+    <!-- Oyun Tuvali (Canvas) -->
+    <canvas id="gameCanvas" class="absolute inset-0 z-0"></canvas>
+
+    <!-- Oyun Üstü HUD Panel -->
+    <div id="hud" class="absolute top-4 left-4 right-4 z-10 flex justify-between items-center text-white pointer-events-none hidden">
+        <div class="flex flex-col gap-0.5">
+            <div class="text-[10px] text-teal-400 tracking-widest font-bold">DERİNLİK</div>
+            <div id="scoreVal" class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-teal-300 to-cyan-400 drop-shadow-[0_0_8px_rgba(34,211,238,0.5)]">0m</div>
+        </div>
+        <div class="flex flex-col items-end gap-0.5">
+            <div class="text-[10px] text-amber-400 tracking-widest font-bold">EN İYİ</div>
+            <div id="highScoreVal" class="text-xl font-black text-amber-300 drop-shadow-[0_0_8px_rgba(245,158,11,0.5)]">0m</div>
+        </div>
+    </div>
+
+    <!-- Giriş ve Başlangıç Ekranı -->
+    <div id="menuScreen" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/75 px-6 text-center">
+        <div class="max-w-md w-full p-8 rounded-2xl bg-gradient-to-b from-teal-950/30 to-slate-950/80 border border-teal-500/30 backdrop-blur-md shadow-[0_0_50px_rgba(13,148,136,0.15)]">
+            <div class="w-20 h-20 mx-auto mb-4 bg-teal-500/10 rounded-full flex items-center justify-center border border-teal-500/30 shadow-[0_0_20px_rgba(20,184,166,0.3)] animate-pulse">
+                <i class="fas fa-fish text-4xl text-teal-400"></i>
             </div>
-            <div class="flex items-center gap-2">
-                <i class="fas fa-crosshairs text-red-600"></i>
-                <span class="text-xs uppercase tracking-widest text-red-500 font-sans font-bold">OPERASYON: AKTİF</span>
+            <h1 class="text-3xl md:text-4xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-teal-300 via-cyan-400 to-emerald-400 mb-2 drop-shadow-[0_0_15px_rgba(45,212,191,0.4)]">
+                NEON CORAL
+            </h1>
+            <p class="text-slate-400 text-xs mb-8 tracking-widest uppercase">Derin Deniz Macerası</p>
+
+            <button id="startBtn" type="button" class="w-full py-4 bg-gradient-to-r from-teal-500 to-cyan-600 hover:from-teal-400 hover:to-cyan-500 text-white font-bold rounded-xl shadow-lg shadow-teal-500/20 transition-all transform hover:scale-[1.02] active:scale-95 tracking-widest cursor-pointer">
+                DALIŞI BAŞLAT
+            </button>
+
+            <div class="text-slate-500 text-[10px] text-center border-t border-slate-800/60 mt-6 pt-4 space-y-1">
+                <p class="uppercase tracking-widest text-slate-400">Kontrol:</p>
+                <p>Zıplamak için ekrana dokun veya boşluk tuşuna bas</p>
             </div>
         </div>
+    </div>
 
-        <!-- Oyun Başlığı -->
-        <h1 class="vadi-title text-2xl md:text-3xl font-black text-center text-zinc-100 mb-6 border-b border-zinc-800/50 pb-2">
-            KURTLAR VADİSİ <br><span class="text-sm text-red-600 tracking-widest">POLAT'IN YOLU</span>
-        </h1>
+    <!-- Oyun Bitti Ekranı -->
+    <div id="gameOverScreen" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/85 px-6 text-center hidden">
+        <div class="max-w-md w-full p-8 rounded-2xl bg-gradient-to-b from-rose-950/30 to-slate-950/80 border border-rose-500/30 backdrop-blur-md shadow-[0_0_50px_rgba(244,63,94,0.15)]">
+            <h2 class="text-3xl font-black tracking-wider text-rose-500 mb-2 drop-shadow-[0_0_15px_rgba(244,63,94,0.4)]">
+                BASINÇ DAYANMADI
+            </h2>
+            <p class="text-slate-300 text-sm mb-6 tracking-wide font-medium">
+                Derinliklerde kayboldun... Muş ovası seni bekler! 🥺
+            </p>
 
-        <!-- Sahne İçeriği (Animasyon bu katmana uygulanacak) -->
-        <div id="dynamic-content" class="fade-in">
-            <!-- Sahne Metni -->
-            <div id="scene-text" class="mb-8 text-zinc-300 text-lg leading-relaxed text-justify min-h-[120px]"></div>
-
-            <!-- Seçenekler -->
-            <div id="choices-container" class="space-y-4 opacity-0 transition-opacity duration-500">
-                <!-- Butonlar buraya gelecek -->
+            <div class="bg-black/40 border border-slate-800/80 rounded-xl p-4 mb-6 space-y-3">
+                <div class="flex justify-between items-center text-slate-400">
+                    <span class="text-xs uppercase tracking-wider font-bold">Ulaştığın Derinlik:</span>
+                    <span id="finalScore" class="text-2xl font-black text-teal-400">0m</span>
+                </div>
+                <div class="flex justify-between items-center text-slate-400 border-t border-slate-800/50 pt-2">
+                    <span class="text-xs uppercase tracking-wider font-bold">Rekor Derinlik:</span>
+                    <span id="highScore" class="text-xl font-black text-amber-400">0m</span>
+                </div>
             </div>
-        </div>
 
-        <!-- Alt Bilgi -->
-        <div class="text-center text-zinc-600 text-xs mt-8 pt-4 border-t border-zinc-900 font-sans tracking-wide">
-            "Sonunu düşünen kahraman olamaz."
+            <button id="restartBtn" type="button" class="w-full py-4 bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white font-bold rounded-xl shadow-lg shadow-rose-500/20 transition-all transform hover:scale-[1.02] active:scale-95 tracking-widest cursor-pointer">
+                YENİDEN DALIŞ YAP
+            </button>
         </div>
     </div>
 
     <script>
-        let racon = 100;
-        let typingTimer = null;
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
 
-        const story = {
-            start: {
-                text: "Aslan Akbey'den son emri aldın: İstanbul sefirliğine yükselip Kurtlar Konseyi'nin içine sızacaksın. Duran Emmi'nin kahvesinde otururken içeri Çakır girer. Yaralıdır ve peşinde Cerrahpaşalılar vardır. Ne yapacaksın?",
-                choices: [
-                    { text: "Çakır'ı arka odaya sakla ve gelenleri tek başına karşıla.", score: 10, next: "cerrahpasa_karsilama" },
-                    { text: "Memati'yi ara, mekanı ablukaya almasını söyle ve çatışmaya hazırlan.", score: 20, next: "catisma_baslangic" }
-                ]
+        let width, height;
+        function resizeCanvas() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        let gameState = 'MENU';
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('neon_coral_highscore') || '0');
+
+        // Baloncuk Sınıfı (Balığın arkasındaki kabarcıklar)
+        class Bubble {
+            constructor(x, y, size = null) {
+                this.x = x;
+                this.y = y;
+                this.size = size || (2 + Math.random() * 4);
+                this.speedX = -1 - Math.random() * 2;
+                this.speedY = -0.5 - Math.random() * 1;
+                this.alpha = 0.5 + Math.random() * 0.4;
+                this.active = true;
+            }
+
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.alpha -= 0.01;
+                if (this.alpha <= 0 || this.x < 0) {
+                    this.active = false;
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.6)';
+                ctx.fillStyle = 'rgba(34, 211, 238, 0.1)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // Arka Plan Deniz Yıldızları / Partikülleri Sınıfı (Derinlik efekti için)
+        class BackgroundParticle {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = 1 + Math.random() * 2;
+                this.speedX = -0.2 - Math.random() * 0.5;
+            }
+
+            update() {
+                this.x += this.speedX;
+                if (this.x < -10) {
+                    this.x = width + 10;
+                    this.y = Math.random() * height;
+                }
+            }
+
+            draw() {
+                ctx.fillStyle = 'rgba(20, 184, 166, 0.2)';
+                ctx.fillRect(this.x, this.y, this.size, this.size);
+            }
+        }
+
+        // Oyuncu Balığı Sınıfı
+        const fish = {
+            x: 100,
+            y: 200,
+            radius: 16,
+            velocity: 0,
+            gravity: 0.35,
+            jumpStrength: -6.5,
+            angle: 0,
+
+            init() {
+                this.x = width * 0.25;
+                this.y = height / 2;
+                this.velocity = 0;
+                this.angle = 0;
             },
-            cerrahpasa_karsilama: {
-                text: "Cerrahpaşalı Halit'in adamları içeri dalar: 'Burada bir firari varmış!' diye bağırırlar. Polat ayağa kalkar, gözlerinin içine bakar. Nasıl bir racon keseceksin?",
-                choices: [
-                    { text: "'Benim olduğum yerde racon kesilmez, söz dinlenir!' de ve silahını çek.", score: 25, next: "konsey_davet" },
-                    { text: "Sakin kal, 'Biz burada misafir ağırlıyoruz, gidin ağababalarınız gelsin' de.", score: -10, next: "pusu_sahnesi" }
-                ]
+
+            update() {
+                this.velocity += this.gravity;
+                this.y += this.velocity;
+
+                // Açı yumuşatma (Zıplarken kafayı kaldırma, düşerken aşağı eğme)
+                let targetAngle = this.velocity * 0.07;
+                if (targetAngle < -0.6) targetAngle = -0.6;
+                if (targetAngle > 0.8) targetAngle = 0.8;
+                this.angle += (targetAngle - this.angle) * 0.2;
+
+                // Sınırlara çarpma kontrolü
+                if (this.y < this.radius) {
+                    this.y = this.radius;
+                    this.velocity = 0;
+                }
+                if (this.y > height - this.radius) {
+                    endGame();
+                }
+
+                // Hareket ederken baloncuk çıkarma
+                if (Math.random() < 0.2) {
+                    bubbles.push(new Bubble(this.x - 12, this.y + (Math.random() * 10 - 5)));
+                }
             },
-            catisma_baslangic: {
-                text: "Memati dışarıyı tutar, kahvehanenin camları aşağı iner! Kurşunlar havada uçuşurken Abdülhey arkadan sızıp Cerrahpaşalıların liderini kıstırır. Polat olarak son darbeyi sen vurmalısın.",
-                choices: [
-                    { text: "Düşman liderinin kafasına sık, Cerrahpaşa defterini kapat.", score: 30, next: "sefil_ilan" },
-                    { text: "Onu esir al, konsey hakkında bilgi vermeye zorla.", score: 15, next: "sorgu_sahnesi" }
-                ]
+
+            jump() {
+                this.velocity = this.jumpStrength;
+                // Zıplarken ekstra baloncuk patlaması
+                for (let i = 0; i < 4; i++) {
+                    bubbles.push(new Bubble(this.x - 10, this.y, 1 + Math.random() * 3));
+                }
             },
-            pusu_sahnesi: {
-                text: "Geri adım attığını düşündüler ve dışarıda pusu kurdular. Arabana bindiğin an etrafın sarıldı. Racon puanın düştüğü için adamların yardıma gelemedi!",
-                choices: [
-                    { text: "Çakır ile omuz omuza son mermiye kadar savaş.", score: 10, next: "fail_vadi" },
-                    { text: "Arabayı direkt üzerlerine sür, barikatı yarmayı dene.", score: 20, next: "sefil_ilan" }
-                ]
-            },
-            sorgu_sahnesi: {
-                text: "Esir konuşur: 'Testere Necmi bu gece mekanda teslimat yapacak, arkasında Karahanlı var.' Bu bilgi konseyin kalbine giden anahtardır. Operasyonu nasıl büyüteceksin?",
-                choices: [
-                    { text: "Mekanı tek başına bas, Testere Necmi'nin karşısına dikil.", score: 20, next: "testere_yuzyuze" },
-                    { text: "Planı Aslan Bey'e bildir, devlet desteğiyle hareket et.", score: -20, next: "aslan_firca" }
-                ]
-            },
-            aslan_firca: {
-                text: "Aslan Akbey telefonun ucunda gürler: 'Seni oraya devlet memuru ol diye göndermedim Polat! Kendi adaletini kendin sağlayacaksın!' Racon kaybettin.",
-                choices: [
-                    { text: "Telefonu kapat ve tek başına Testere'nin mekanına git.", score: 30, next: "testere_yuzyuze" }
-                ]
-            },
-            testere_yuzyuze: {
-                text: "Testere Necmi'nin masasına oturursun. Necmi sigarasından bir fırt çeker: 'Seni sefir yapmak isteyenler çok Polat, ama bu masada oturmanın bedeli ağırdır. Karahanlı'ya sadakat yemini edecek misin?'",
-                choices: [
-                    { text: "'Ben sadece masaya oturmaya değil, bu masayı yıkmaya geldim!'", score: 40, next: "baron_karsisi" },
-                    { text: "'Güç kimdeyse raconu o keser' de ve teklifini kabul etmiş gibi yap.", score: -15, next: "konsey_ihanet" }
-                ]
-            },
-            konsey_ihanet: {
-                text: "Fazla boyun eğdin! Memati ve Abdülhey senin Polat Alemdar olduğuna inanmayı bıraktı. Gücünü kaybederek vadiye gömüldün.",
-                choices: [
-                    { text: "Raconu Yeniden Kesmek İçin Başla", score: 0, next: "restart" }
-                ]
-            },
-            sefil_ilan: {
-                text: "Cerrahpaşalılarını diz çöktürdün. Bütün sokaklar senin adını sayıklıyor: Polat Alemdar! Çakır yanına gelir, 'Gözlerinle başladı her şey abi, artık arkandayız' der. Konsey seni resmen çağırdı.",
-                choices: [
-                    { text: "Büyük konsey odasına gir, Karahanlı ile göz göze gel.", score: 30, next: "baron_karsisi" }
-                ]
-            },
-            konsey_davet: {
-                text: "Sokakta kestiğin racon dalga dalga yayıldı. Çakır'ı kurtarman konseyin gözünden kaçmadı. Kılıç bizzat seni aradı: 'Polat evlat, Baron seni masasında görmek ister.'",
-                choices: [
-                    { text: "Takım elbiseni giy ve malikaneye doğru yola çık.", score: 20, next: "baron_karsisi" }
-                ]
-            },
-            baron_karsisi: {
-                text: "Karahanlı'nın muazzam malikanesindesin. Kılıç elindeki çakıyla oynuyor. Karahanlı konuşur: 'Polat Alemdar, raconunu duydum. Artık bu vadinin sefiri sensin. Ama unutma, burası Kurtlar Vadisi, burada sadece güçlüler yaşar.'",
-                choices: [
-                    { text: "Raconu tamamla: 'Sonunu düşünen kahraman olamaz Baron!'", score: 50, next: "vadi_zirve" }
-                ]
-            },
-            vadi_zirve: {
-                text: "Efsanevi başarı! Karahanlı'nın güvenini kazandın, vadinin tek hakimi oldun. Memati sağında, Abdülhey solunda... İstanbul da, konsey de artık senin elinde! Muş'taki tüm dostlarına selam olsun, aleme namın yayıldı!",
-                choices: [
-                    { text: "Vadinin Başına Tekrar Geç", score: 0, next: "restart" }
-                ]
-            },
-            fail_vadi: {
-                text: "Kurtlar Vadisi'nde pusuyu yedin. Sonunu düşündün veya yanlış ittifak kurdun. Polat Alemdar burada elenemez, kalk ve raconunu geri al!",
-                choices: [
-                    { text: "Yeniden Dene", score: 0, next: "restart" }
-                ]
+
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+
+                // Glow efekti
+                ctx.shadowColor = '#22d3ee';
+                ctx.shadowBlur = 15;
+
+                // Balık Gövdesi (Neon Mavi ve Teal tonları)
+                ctx.fillStyle = '#0d9488';
+                ctx.strokeStyle = '#22d3ee';
+                ctx.lineWidth = 2.5;
+
+                ctx.beginPath();
+                // Gelişmiş fütüristik balık geometrisi
+                ctx.moveTo(18, 0);
+                ctx.quadraticCurveTo(0, -14, -14, -6);
+                ctx.lineTo(-22, -12); // Arka kuyruk üstü
+                ctx.lineTo(-18, 0);   // Arka kuyruk ortası
+                ctx.lineTo(-22, 12);  // Arka kuyruk altı
+                ctx.lineTo(-14, 6);
+                ctx.quadraticCurveTo(0, 14, 18, 0);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+
+                // Parıldayan Sarı Göz
+                ctx.shadowColor = '#fbbf24';
+                ctx.fillStyle = '#fbbf24';
+                ctx.beginPath();
+                ctx.arc(8, -3, 3, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Yüzgeç Detayı
+                ctx.shadowColor = '#22d3ee';
+                ctx.strokeStyle = '#22d3ee';
+                ctx.lineWidth = 1.5;
+                ctx.beginPath();
+                ctx.moveTo(-4, 2);
+                ctx.quadraticCurveTo(-10, 8, -6, 12);
+                ctx.stroke();
+
+                ctx.restore();
             }
         };
 
-        function typeWriter(text, index, callback) {
-            const element = document.getElementById('scene-text');
-            if (index < text.length) {
-                element.innerHTML += text.charAt(index);
-                // Harfler arası bekleme süresi (30 milisaniye - tam ideal ağırlıkta)
-                typingTimer = setTimeout(() => typeWriter(text, index + 1, callback), 30);
-            } else if (callback) {
-                callback();
+        // Sütun (Neon Mercan) Sınıfı
+        class Pipe {
+            constructor(x) {
+                this.x = x;
+                this.width = 65;
+                this.gap = 145; // Geçiş aralığı genişliği
+                // Geçiş aralığının dikey konumu rastgele hesaplanır
+                this.topHeight = Math.random() * (height - this.gap - 160) + 80;
+                this.bottomY = this.topHeight + this.gap;
+                this.passed = false;
+                this.color = Math.random() > 0.5 ? '#ec4899' : '#a855f7'; // Neon pembe ya da mor mercanlar
+            }
+
+            update() {
+                this.x -= 2.8; // Kayma hızı
+            }
+
+            draw() {
+                ctx.save();
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 12;
+                ctx.strokeStyle = this.color;
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.lineWidth = 3;
+
+                // Üst Sütun
+                ctx.beginPath();
+                ctx.rect(this.x, -10, this.width, this.topHeight + 10);
+                ctx.fill();
+                ctx.stroke();
+
+                // Üst Sütun Sınır Şapkası
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - 4, this.topHeight - 15, this.width + 8, 15);
+                ctx.strokeRect(this.x - 4, this.topHeight - 15, this.width + 8, 15);
+
+                // Alt Sütun
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+                ctx.beginPath();
+                ctx.rect(this.x, this.bottomY, this.width, height - this.bottomY + 10);
+                ctx.fill();
+                ctx.stroke();
+
+                // Alt Sütun Sınır Şapkası
+                ctx.fillStyle = this.color;
+                ctx.fillRect(this.x - 4, this.bottomY, this.width + 8, 15);
+                ctx.strokeRect(this.x - 4, this.bottomY, this.width + 8, 15);
+
+                ctx.restore();
+            }
+
+            collidesWith(p) {
+                // Balık daire modeli ile sütun dikdörtgen modellerinin çakışma tespiti
+                if (p.x + p.radius > this.x && p.x - p.radius < this.x + this.width) {
+                    if (p.y - p.radius < this.topHeight || p.y + p.radius > this.bottomY) {
+                        return true;
+                    }
+                }
+                return false;
             }
         }
 
-        function renderScene(sceneKey) {
-            if (sceneKey === 'restart') {
-                racon = 100;
-                sceneKey = 'start';
-            }
+        let bubbles = [];
+        let particles = [];
+        let pipes = [];
 
-            clearTimeout(typingTimer);
-            const contentWrapper = document.getElementById('dynamic-content');
-            const choicesContainer = document.getElementById('choices-container');
-            const scene = story[sceneKey];
+        // Arka plan partiküllerini ilk kez oluştur
+        for (let i = 0; i < 40; i++) {
+            particles.push(new BackgroundParticle());
+        }
 
-            // Önce eski içeriği gizle ve animasyonu sıfırla
-            contentWrapper.classList.remove('fade-in');
-            void contentWrapper.offsetWidth; // DOM'u tetikle
-            contentWrapper.classList.add('fade-in');
+        function initGame() {
+            score = 0;
+            pipes = [];
+            bubbles = [];
+            fish.init();
+
+            // İlk sütunlar
+            pipes.push(new Pipe(width + 100));
+            pipes.push(new Pipe(width + 100 + (width * 0.6)));
+
+            document.getElementById('scoreVal').textContent = '0m';
+            document.getElementById('highScoreVal').textContent = highScore + 'm';
+
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.add('hidden');
+            document.getElementById('hud').classList.remove('hidden');
+
+            gameState = 'PLAYING';
+        }
+
+        function endGame() {
+            gameState = 'GAMEOVER';
             
-            choicesContainer.classList.add('opacity-0');
-            document.getElementById('scene-text').innerHTML = '';
-            document.getElementById('racon-score').innerText = racon;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('neon_coral_highscore', highScore);
+            }
 
-            // Yazıyı yazdırmaya başla
-            typeWriter(scene.text, 0, () => {
-                // Yazı bittiğinde butonları oluştur ve yavaşça göster
-                choicesContainer.innerHTML = '';
-                scene.choices.forEach(choice => {
-                    const button = document.createElement('button');
-                    button.className = "w-full text-left p-4 bg-zinc-900/80 hover:bg-red-950/40 border border-zinc-800 hover:border-red-800 rounded-lg transition-all duration-300 font-sans tracking-wide text-sm flex justify-between items-center group active:scale-[0.99]";
-                    
-                    button.innerHTML = `
-                        <span>${choice.text}</span>
-                        <i class="fas fa-chevron-right text-zinc-600 group-hover:text-red-500 transition-colors"></i>
-                    `;
-
-                    const action = () => {
-                        racon += choice.score;
-                        if (racon < 0) racon = 0;
-                        renderScene(choice.next);
-                    };
-
-                    button.onclick = action;
-                    containerTouchHandler(button, action);
-                    choicesContainer.appendChild(button);
-                });
-                choicesContainer.classList.remove('opacity-0');
-            });
+            document.getElementById('finalScore').textContent = score + 'm';
+            document.getElementById('highScore').textContent = highScore + 'm';
+            document.getElementById('hud').classList.add('hidden');
+            document.getElementById('gameOverScreen').classList.remove('hidden');
         }
 
-        function containerTouchHandler(button, callback) {
-            button.ontouchstart = (e) => {
+        function loop() {
+            // Arka Plan Gradyanı (Derin okyanus hissi)
+            const bgGradient = ctx.createLinearGradient(0, 0, 0, height);
+            bgGradient.addColorStop(0, '#04041a');
+            bgGradient.addColorStop(0.5, '#02020e');
+            bgGradient.addColorStop(1, '#000004');
+            ctx.fillStyle = bgGradient;
+            ctx.fillRect(0, 0, width, height);
+
+            // Arka Plan Partikülleri
+            for (let particle of particles) {
+                particle.update();
+                particle.draw();
+            }
+
+            // Baloncukları Güncelle ve Çiz
+            for (let i = bubbles.length - 1; i >= 0; i--) {
+                bubbles[i].update();
+                if (bubbles[i].active) {
+                    bubbles[i].draw();
+                } else {
+                    bubbles.splice(i, 1);
+                }
+            }
+
+            if (gameState === 'PLAYING') {
+                fish.update();
+
+                // Sütunları Güncelle ve Çiz
+                for (let i = pipes.length - 1; i >= 0; i--) {
+                    pipes[i].update();
+                    pipes[i].draw();
+
+                    // Çarpışma Testi
+                    if (pipes[i].collidesWith(fish)) {
+                        endGame();
+                    }
+
+                    // Skor Geçiş Tespiti
+                    if (!pipes[i].passed && pipes[i].x + pipes[i].width / 2 < fish.x) {
+                        pipes[i].passed = true;
+                        score++;
+                        document.getElementById('scoreVal').textContent = score + 'm';
+                    }
+
+                    // Sınır Dışı Sütunları Temizle ve Yenisini Ekle
+                    if (pipes[i].x < -100) {
+                        pipes.splice(i, 1);
+                        // Ekrandan çıkan sütun yerine sağdan yeni sütun sürülür
+                        pipes.push(new Pipe(width + 50));
+                    }
+                }
+
+                fish.draw();
+            }
+
+            requestAnimationFrame(loop);
+        }
+
+        // Kontroller
+        const triggerJump = () => {
+            if (gameState === 'PLAYING') {
+                fish.jump();
+            }
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
                 e.preventDefault();
-                callback();
-            };
-        }
+                triggerJump();
+            }
+        });
 
-        // İlk sahneyi yükle
-        renderScene('start');
+        // Dokunmatik ve Mouse Tıklama Tetikleyicileri
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            triggerJump();
+        }, { passive: false });
+
+        canvas.addEventListener('mousedown', (e) => {
+            e.preventDefault();
+            triggerJump();
+        });
+
+        // Ekran Butonları
+        document.getElementById('startBtn').addEventListener('click', () => {
+            initGame();
+        });
+        document.getElementById('startBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            initGame();
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            initGame();
+        });
+        document.getElementById('restartBtn').addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            initGame();
+        });
+
+        // Ana oyun döngüsünü başlat
+        loop();
     </script>
 </body>
 </html>
 
-                        
+```

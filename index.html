@@ -12,16 +12,23 @@
             background: #050508; 
             color: #e2e8f0; 
             font-family: 'Playfair Display', serif; 
-            background-image: linear-gradient(rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.95)), url('https://images.unsplash.com/photo-1518156677180-95a2893f3e9f?auto=format&fit=crop&w=1000&q=80');
+            background-image: linear-gradient(rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.95)), url('https://images.unsplash.com/photo-1518156677180-95a2893f3e9f?auto=format&fit=crop&w=1000&q=80');
             background-size: cover;
             background-position: center;
         }
         .vadi-title { font-family: 'Cinzel', serif; letter-spacing: 3px; }
+        
+        /* Sinematik Kararma ve Belirme Animasyonu */
+        .fade-in { animation: fadeInEffect 1.2s ease-in-out forwards; }
+        @keyframes fadeInEffect {
+            from { opacity: 0; transform: translateY(5px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
     </style>
 </head>
 <body class="flex flex-col items-center justify-center min-h-screen p-4 select-none">
 
-    <div id="game-card" class="max-w-xl w-full bg-slate-950/90 border-2 border-zinc-800 p-6 md:p-8 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.8)] backdrop-blur-md relative overflow-hidden">
+    <div id="game-card" class="max-w-xl w-full bg-slate-950/90 border-2 border-zinc-800 p-6 md:p-8 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.9)] backdrop-blur-md relative">
         
         <!-- Üst Bar / Durum Göstergeleri -->
         <div class="flex justify-between items-center border-b border-zinc-800 pb-4 mb-6">
@@ -32,7 +39,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <i class="fas fa-crosshairs text-red-600"></i>
-                <span id="game-status" class="text-xs uppercase tracking-widest text-red-500 font-sans font-bold">OPERASYON: AKTİF</span>
+                <span class="text-xs uppercase tracking-widest text-red-500 font-sans font-bold">OPERASYON: AKTİF</span>
             </div>
         </div>
 
@@ -41,14 +48,15 @@
             KURTLAR VADİSİ <br><span class="text-sm text-red-600 tracking-widest">POLAT'IN YOLU</span>
         </h1>
 
-        <!-- Sahne Metni -->
-        <div id="scene-text" class="mb-8 text-zinc-300 text-lg leading-relaxed text-justify min-h-[120px]">
-            Yükleniyor...
-        </div>
+        <!-- Sahne İçeriği (Animasyon bu katmana uygulanacak) -->
+        <div id="dynamic-content" class="fade-in">
+            <!-- Sahne Metni -->
+            <div id="scene-text" class="mb-8 text-zinc-300 text-lg leading-relaxed text-justify min-h-[120px]"></div>
 
-        <!-- Seçenekler -->
-        <div id="choices-container" class="space-y-4">
-            <!-- Butonlar JavaScript ile buraya eklenecek -->
+            <!-- Seçenekler -->
+            <div id="choices-container" class="space-y-4 opacity-0 transition-opacity duration-500">
+                <!-- Butonlar buraya gelecek -->
+            </div>
         </div>
 
         <!-- Alt Bilgi -->
@@ -59,6 +67,7 @@
 
     <script>
         let racon = 100;
+        let typingTimer = null;
 
         const story = {
             start: {
@@ -116,9 +125,15 @@
                 ]
             },
             sefil_ilan: {
-                text: "Cerrahpaşalıları diz çöktürdün. Bütün sokaklar senin adını sayıklıyor: Polat Alemdar! Çakır yanına gelir, 'Gözlerinle başladı her şey abi, artık arkandayız' der. Konsey seni resmen çağırdı.",
+                text: "Cerrahpaşalılarını diz çöktürdün. Bütün sokaklar senin adını sayıklıyor: Polat Alemdar! Çakır yanına gelir, 'Gözlerinle başladı her şey abi, artık arkandayız' der. Konsey seni resmen çağırdı.",
                 choices: [
                     { text: "Büyük konsey odasına gir, Karahanlı ile göz göze gel.", score: 30, next: "baron_karsisi" }
+                ]
+            },
+            konsey_davet: {
+                text: "Sokakta kestiğin racon dalga dalga yayıldı. Çakır'ı kurtarman konseyin gözünden kaçmadı. Kılıç bizzat seni aradı: 'Polat evlat, Baron seni masasında görmek ister.'",
+                choices: [
+                    { text: "Takım elbiseni giy ve malikaneye doğru yola çık.", score: 20, next: "baron_karsisi" }
                 ]
             },
             baron_karsisi: {
@@ -141,48 +156,75 @@
             }
         };
 
+        function typeWriter(text, index, callback) {
+            const element = document.getElementById('scene-text');
+            if (index < text.length) {
+                element.innerHTML += text.charAt(index);
+                // Harfler arası bekleme süresi (30 milisaniye - tam ideal ağırlıkta)
+                typingTimer = setTimeout(() => typeWriter(text, index + 1, callback), 30);
+            } else if (callback) {
+                callback();
+            }
+        }
+
         function renderScene(sceneKey) {
             if (sceneKey === 'restart') {
                 racon = 100;
                 sceneKey = 'start';
             }
 
+            clearTimeout(typingTimer);
+            const contentWrapper = document.getElementById('dynamic-content');
+            const choicesContainer = document.getElementById('choices-container');
             const scene = story[sceneKey];
-            document.getElementById('scene-text').innerText = scene.text;
+
+            // Önce eski içeriği gizle ve animasyonu sıfırla
+            contentWrapper.classList.remove('fade-in');
+            void contentWrapper.offsetWidth; // DOM'u tetikle
+            contentWrapper.classList.add('fade-in');
+            
+            choicesContainer.classList.add('opacity-0');
+            document.getElementById('scene-text').innerHTML = '';
             document.getElementById('racon-score').innerText = racon;
 
-            const container = document.getElementById('choices-container');
-            container.innerHTML = '';
+            // Yazıyı yazdırmaya başla
+            typeWriter(scene.text, 0, () => {
+                // Yazı bittiğinde butonları oluştur ve yavaşça göster
+                choicesContainer.innerHTML = '';
+                scene.choices.forEach(choice => {
+                    const button = document.createElement('button');
+                    button.className = "w-full text-left p-4 bg-zinc-900/80 hover:bg-red-950/40 border border-zinc-800 hover:border-red-800 rounded-lg transition-all duration-300 font-sans tracking-wide text-sm flex justify-between items-center group active:scale-[0.99]";
+                    
+                    button.innerHTML = `
+                        <span>${choice.text}</span>
+                        <i class="fas fa-chevron-right text-zinc-600 group-hover:text-red-500 transition-colors"></i>
+                    `;
 
-            scene.choices.forEach(choice => {
-                const button = document.createElement('button');
-                button.className = "w-full text-left p-4 bg-zinc-900/80 hover:bg-red-950/40 border border-zinc-800 hover:border-red-800 rounded-lg transition-all duration-300 font-sans tracking-wide text-sm flex justify-between items-center group active:scale-[0.99]";
-                
-                button.innerHTML = `
-                    <span>${choice.text}</span>
-                    <i class="fas fa-chevron-right text-zinc-600 group-hover:text-red-500 transition-colors"></i>
-                `;
+                    const action = () => {
+                        racon += choice.score;
+                        if (racon < 0) racon = 0;
+                        renderScene(choice.next);
+                    };
 
-                // Tıklama olayı
-                const action = () => {
-                    racon += choice.score;
-                    if (racon < 0) racon = 0;
-                    renderScene(choice.next);
-                };
-
-                button.onclick = action;
-                button.ontouchstart = (e) => {
-                    e.preventDefault();
-                    action();
-                };
-
-                container.appendChild(button);
+                    button.onclick = action;
+                    containerTouchHandler(button, action);
+                    choicesContainer.appendChild(button);
+                });
+                choicesContainer.classList.remove('opacity-0');
             });
         }
 
-        // Oyunu ilk kez başlat
+        function containerTouchHandler(button, callback) {
+            button.ontouchstart = (e) => {
+                e.preventDefault();
+                callback();
+            };
+        }
+
+        // İlk sahneyi yükle
         renderScene('start');
     </script>
 </body>
-  </html>
-  
+</html>
+
+                        
